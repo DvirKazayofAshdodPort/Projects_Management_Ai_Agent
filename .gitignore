@@ -13,3 +13,7 @@ renewal-catalog.html
 projects-agent-exercise.docx
 projects-agent-flow.html
 projects_1.json
+# תעודות ומפתחות
+*.pfx
+*.pem
+*.key
