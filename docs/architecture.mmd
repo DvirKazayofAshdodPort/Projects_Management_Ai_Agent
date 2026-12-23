@@ -1,0 +1,45 @@
+%%{init: {"flowchart": {"nodeSpacing": 45, "rankSpacing": 45, "wrappingWidth": 320}}}%%
+flowchart TB
+  admin["<b>מערכת הניהול</b><br/>מפה, רשימה ודוחות"]
+  voice["<b>אתר הסוכן הקולי</b><br/>מיקרופון, תמליל וזיהוי"]
+
+  subgraph node["Node.js"]
+    rest["<b>REST API</b><br/>/api"]
+    calls["<b>נתיבי הסוכן</b><br/>/api/agent"]
+    agent["<b>הסוכן</b><br/>בוחר כלי ומנסח תשובה"]
+    mcp["<b>MCP</b><br/>שישה כלים"]
+    logic["<b>לוגיקה והרשאות משותפות</b><br/>חיפוש, דוחות, זיהוי ועדכון שלב"]
+    rag["<b>RAG</b><br/>חיפוש חופשי בטקסט"]
+  end
+
+  subgraph ai["OpenRouter&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;"]
+    speech["<b>תמלול והקראה</b><br/>ElevenLabs"]
+    llm["<b>מודל שפה</b><br/>Claude Sonnet 5.5"]
+    embed["<b>Embeddings</b><br/>bge-m3"]
+  end
+
+  db[("<b>SQLite</b><br/>פרויקטים והיסטוריה<br/>דוחות ווקטורים")]
+
+  admin --> rest
+  voice --> calls
+  calls --> agent
+  calls --> speech
+  agent --> llm
+  agent --> mcp
+  rest --> logic
+  mcp --> logic
+  mcp --> rag
+  rag --> embed
+  logic --> db
+  rag --> db
+
+  classDef ui fill:#dcecef,stroke:#0f6272,color:#14262d
+  classDef srv fill:#ffffff,stroke:#14343f,color:#14262d
+  classDef core fill:#14343f,stroke:#14343f,color:#ffffff
+  classDef ext fill:#fff3d1,stroke:#a87400,color:#14262d
+  class admin,voice ui
+  class rest,calls,agent,mcp,rag srv
+  class logic,db core
+  class speech,llm,embed ext
+  style node fill:#f1f4f4,stroke:#9fb0b6,color:#14262d
+  style ai fill:#fffaf0,stroke:#d9b870,color:#14262d

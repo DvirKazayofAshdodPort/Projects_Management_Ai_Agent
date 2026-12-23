@@ -1,0 +1,15 @@
+node_modules/
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+data/backups/
+dist/
+# הגדרות מקומיות עם מפתח גישה
+.cloude/
+# חומרי המקור של התרגיל. לא נדרשים להרצה
+renewal-catalog.html
+projects-agent-exercise.docx
+projects-agent-flow.html
+projects_1.json
