@@ -12,7 +12,7 @@ function Section({ title, empty, items, children }) {
   );
 }
 
-export default function ProjectPage() {
+export default function ProjectPage({ canEdit }) {
   const { id } = useParams();
   const { data: project, error, reload } = useData(`/projects/${encodeURIComponent(id)}`, { interval: 5000 });
   usePageTitle(project?.name ?? 'פרויקט');
@@ -25,14 +25,14 @@ export default function ProjectPage() {
           <h1>{project.name}</h1>
           <p>{project.city} · {project.track} · <bdi>{project.id}</bdi></p>
         </div>
-        <Link className="button" to={`/projects/${project.id}/edit`}>עריכת פרטים</Link>
+        {canEdit && <Link className="button" to={`/projects/${project.id}/edit`}>עריכת פרטים</Link>}
       </div>
       <ErrorMessage error={error} />
 
       <section className="panel">
         <h2>שלב הפרויקט במערכת</h2>
         <StageBadge stage={project.stage} />
-        <StageControl key={project.id} project={project} onChange={reload} />
+        {canEdit && <StageControl key={project.id} project={project} onChange={reload} />}
         <p className="note">בנתוני התרגול השלב ההתחלתי הוגרל באקראי, ולכן הוא יכול לסתור את הסטטוס שדווח במקור.</p>
       </section>
 

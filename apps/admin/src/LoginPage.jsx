@@ -29,7 +29,7 @@ export default function LoginPage({ onSignIn }) {
 
   return (
     <form className="login" onSubmit={submit}>
-      <h1>כניסת מנהלים</h1>
+      <h1>כניסה למערכת</h1>
       <label>
         טלפון
         <input type="tel" dir="ltr" autoComplete="username" required autoFocus

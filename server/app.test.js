@@ -80,6 +80,33 @@ test('עדכון שלב, ואז 409 עם המצב העדכני', async () => {
   assert.equal(second.body.error.details.currentStage, 'completed');
 });
 
+test('צופה רואה פרויקטים ומפיק דוחות, אבל לא משנה כלום', async () => {
+  const viewer = { phone: '0503334444', code: '735164' };
+  db.prepare("INSERT INTO managers (name, phone, code_hash, role) VALUES ('נועם', ?, ?, 'viewer')")
+    .run(viewer.phone, await hashCode(viewer.code, pepper));
+  const signedIn = await call('POST', '/auth/login', { body: viewer });
+  assert.deepEqual(signedIn.body.manager, { name: 'נועם', role: 'viewer' });
+  const cookie = signedIn.setCookie.split(';')[0];
+  assert.equal((await call('GET', '/auth/me', { cookie })).body.manager.role, 'viewer');
+  assert.equal((await call('GET', '/projects', { cookie })).status, 200);
+  assert.equal((await call('POST', '/reports',
+    { cookie, body: { metric: 'project_count', groupBy: 'stage' } })).status, 201);
+
+  const before = (await call('GET', '/projects/IL-L1', { cookie })).body;
+  const { total } = (await call('GET', '/projects', { cookie })).body;
+  const toStage = before.stage === 'completed' ? 'planning' : 'completed';
+  for (const [method, path, body] of [
+    ['PATCH', '/projects/IL-L1/stage', { fromStage: before.stage, toStage }],
+    ['PATCH', '/projects/IL-L1', { unitsPlanned: 1 }],
+    ['POST', '/projects', { name: 'חדש', city: 'אילת', track: 'פינוי בינוי', stage: 'start',
+      lat: 29.55, lng: 34.95, locationPrecision: 'site' }]]) {
+    const res = await call(method, path, { cookie, body });
+    assert.deepEqual([res.status, res.body.error.code], [403, 'FORBIDDEN'], `${method} ${path}`);
+  }
+  assert.deepEqual((await call('GET', '/projects/IL-L1', { cookie })).body, before);
+  assert.equal((await call('GET', '/projects', { cookie })).body.total, total);
+});
+
 test('דוח נוצר בהתחברות ונפתח מקישור בלי התחברות', async () => {
   const { cookie } = await signIn();
   const created = await call('POST', '/reports',

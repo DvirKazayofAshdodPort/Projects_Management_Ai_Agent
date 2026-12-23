@@ -3,6 +3,7 @@ import { beforeEach, test } from 'node:test';
 import { hashCode, login, logout, requireManager } from './auth.js';
 import { getProject } from './projects.js';
 import { updateStage } from './stages.js';
+import { createSchema, openDb } from './db.js';
 import { createTestDb } from './test-db.js';
 
 const pepper = 'test-pepper-'.repeat(3);
@@ -100,6 +101,16 @@ test('ניסיונות מקבילים לא עוקפים את הנעילה', asyn
     Array.from({ length: 10 }, (_, i) => signIn(i === 9 ? CODE : `00000${i}`)));
   assert.ok(guesses.every((g) => g.status === 'rejected'));
   assert.equal(guesses.filter((g) => g.reason.code === 'INVALID_CREDENTIALS').length, 2);
+});
+
+test('במסד ישן נוסף תפקיד, והמשתמשים הקיימים נשארים מנהלים', () => {
+  const old = openDb({ path: ':memory:' });
+  old.exec(`CREATE TABLE managers (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, phone TEXT NOT NULL UNIQUE,
+    code_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT '') STRICT;
+    INSERT INTO managers (name, phone, code_hash) VALUES ('דנה', '0501112222', 'x')`);
+  createSchema(old);
+  createSchema(old);
+  assert.equal(old.prepare('SELECT role FROM managers').get().role, 'manager');
 });
 
 test('הקוד והאישור לא נשמרים במסד', async () => {

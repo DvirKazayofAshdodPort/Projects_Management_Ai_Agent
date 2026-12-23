@@ -18,6 +18,11 @@ export function openDb({ path = dbPath, readOnly = false } = {}) {
 
 export function createSchema(db) {
   db.exec(readFileSync(dataPath('schema.sql'), 'utf8'));
+  // במסד שנוצר לפני שנוסף תפקיד הצופה העמודה חסרה. המשתמשים הקיימים נשארים מנהלים.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('managers') WHERE name = 'role'").get()) {
+    db.exec(`ALTER TABLE managers ADD COLUMN role TEXT NOT NULL DEFAULT 'manager'
+      CHECK (role IN ('manager', 'viewer'))`);
+  }
 }
 
 export function transaction(db, fn) {

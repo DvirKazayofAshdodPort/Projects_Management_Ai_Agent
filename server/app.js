@@ -1,13 +1,14 @@
 import { join } from 'node:path';
 import express from 'express';
 import { createAgentApi } from './agent-api.js';
-import { login, logout, requireManager } from './auth.js';
+import { login, logout, requireUser } from './auth.js';
 import { createProject, updateProject } from './edit-projects.js';
 import { AppError, invalidInput } from './errors.js';
 import { createMcpEndpoint } from './mcp.js';
 import { findProjects, getProject } from './projects.js';
 import { createReport, getReport, listReports } from './reports.js';
 import { updateStage } from './stages.js';
+import { createUser, listUsers } from './users.js';
 
 const COOKIE = 'session';
 // האתר טוען קוד רק מהשרת הזה, ותמונות גם מהמפה של OpenStreetMap.
@@ -19,10 +20,12 @@ const STATUS = {
   CITY_AMBIGUOUS: 400,
   INVALID_CREDENTIALS: 401,
   NOT_VERIFIED: 401,
+  FORBIDDEN: 403,
   PROJECT_NOT_FOUND: 404,
   REPORT_NOT_FOUND: 404,
   NOT_FOUND: 404,
   STAGE_CHANGED: 409,
+  USER_EXISTS: 409,
   PHONE_LOCKED: 429,
   CONVERSATION_ENDED: 410,
   AGENT_BUSY: 409,
@@ -72,12 +75,12 @@ export function createApp(db, {
 
   app.use('/api', (req, res, next) => {
     req.token = sessionToken(req);
-    req.manager = requireManager(db, req.token, { now, channel: 'system' });
+    req.manager = requireUser(db, req.token, { now, channel: 'system' });
     next();
   });
 
   app.get('/api/auth/me', (req, res) =>
-    res.json({ manager: { name: req.manager.name }, expiresAt: req.manager.expiresAt }));
+    res.json({ manager: { name: req.manager.name, role: req.manager.role }, expiresAt: req.manager.expiresAt }));
   app.post('/api/auth/logout', (req, res) => {
     logout(db, req.token, { now });
     res.clearCookie(COOKIE, cookieOptions).status(204).end();
@@ -99,6 +102,10 @@ export function createApp(db, {
     res.json(updateStage(db, { ...req.body, projectId: req.params.id }, { token: req.token, now, channel: 'system' })));
   app.get('/api/reports', (req, res) => res.json({ reports: listReports(db) }));
   app.post('/api/reports', (req, res) => res.status(201).json(createReport(db, req.body)));
+
+  app.get('/api/users', (req, res) => res.json({ users: listUsers(db, { token: req.token, now }) }));
+  app.post('/api/users', async (req, res) =>
+    res.status(201).json(await createUser(db, req.body, { token: req.token, now, pepper })));
 
   // הסוכן. בלי מפתחות מוגדרים כל בקשה נדחית.
   app.all('/mcp', createMcpEndpoint({ db, keys: mcpKeys, pepper, embedder, publicUrl, now }));

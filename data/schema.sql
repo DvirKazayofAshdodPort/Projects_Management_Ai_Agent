@@ -90,13 +90,14 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 ) STRICT;
 
--- מנהלים מורשים. code_hash הוא scrypt של הקוד עם המפתח הסודי מ-.env. הקוד עצמו לא נשמר.
+-- משתמשים מורשים. role הוא manager למנהל, או viewer לצופה שלא יכול לערוך. code_hash הוא scrypt של הקוד עם המפתח הסודי מ-.env. הקוד עצמו לא נשמר.
 CREATE TABLE IF NOT EXISTS managers (
   id         INTEGER PRIMARY KEY,
   name       TEXT NOT NULL UNIQUE,
   phone      TEXT NOT NULL UNIQUE,
   code_hash  TEXT NOT NULL,
   active     INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  role       TEXT NOT NULL DEFAULT 'manager' CHECK (role IN ('manager', 'viewer')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 ) STRICT;
 

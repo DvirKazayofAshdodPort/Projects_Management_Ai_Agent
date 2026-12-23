@@ -47,6 +47,8 @@ async function codeMatches(code, stored, pepper) {
 // לטלפון שאינו של מנהל מתבצע אותו חישוב, כדי שגם זמן התגובה לא יסגיר זאת.
 const DUMMY_HASH = `${'00'.repeat(16)}:${'00'.repeat(32)}`;
 
+const forbidden = () => new AppError('FORBIDDEN', 'למשתמש הזה יש הרשאת צפייה בלבד');
+
 const lockedError = (until) =>
   new AppError('PHONE_LOCKED', 'יותר מדי ניסיונות. נסו שוב מאוחר יותר', { lockedUntil: until });
 
@@ -72,34 +74,46 @@ export async function login(db, input, { pepper, channel = 'system', now = Date.
   assertCode(input.code);
 
   const lockedUntil = reserveAttempt(db, phone, now());
-  const manager = db.prepare('SELECT id, name, code_hash FROM managers WHERE phone = ? AND active = 1').get(phone);
+  const manager = db.prepare('SELECT id, name, role, code_hash FROM managers WHERE phone = ? AND active = 1').get(phone);
   const matches = await codeMatches(input.code, manager?.code_hash ?? DUMMY_HASH, pepper);
   if (!manager || !matches) {
     if (lockedUntil) throw lockedError(lockedUntil);
     throw new AppError('INVALID_CREDENTIALS', 'הטלפון או הקוד שגויים');
   }
 
+  // הזיהוי בסוכן נועד רק לעדכון, ולכן צופה לא מקבל בו אישור.
+  const allowed = channel !== 'voice' || manager.role === 'manager';
   const token = randomBytes(32).toString('base64url');
   const createdAt = now();
   const expiresAt = iso(createdAt + SESSION_MS[channel]);
   transaction(db, () => {
     db.prepare('UPDATE login_attempts SET failed_count = 0, locked_until = NULL WHERE phone = ?').run(phone);
+    if (!allowed) return;
     db.prepare(`INSERT INTO sessions (token_hash, manager_id, channel, created_at, expires_at)
       VALUES (?, ?, ?, ?, ?)`).run(hashToken(token), manager.id, channel, iso(createdAt), expiresAt);
   });
-  return { token, expiresAt, manager: { name: manager.name } };
+  if (!allowed) throw forbidden();
+  return { token, expiresAt, manager: { name: manager.name, role: manager.role } };
 }
 
-export function requireManager(db, token, { now = Date.now, channel } = {}) {
+// מוודא שיש התחברות תקפה, של מנהל או של צופה.
+export function requireUser(db, token, { now = Date.now, channel } = {}) {
   const session = typeof token === 'string' && db.prepare(`
-    SELECT m.name, s.channel, s.expires_at AS expiresAt
+    SELECT m.name, m.role, s.channel, s.expires_at AS expiresAt
     FROM sessions s JOIN managers m ON m.id = s.manager_id
     WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND m.active = 1`)
     .get(hashToken(token), iso(now()));
   if (!session || (channel && session.channel !== channel)) {
-    throw new AppError('NOT_VERIFIED', 'נדרשת התחברות של מנהל');
+    throw new AppError('NOT_VERIFIED', 'נדרשת התחברות');
   }
   return { ...session };
+}
+
+// לכל פעולה שמשנה פרויקט.
+export function requireManager(db, token, options) {
+  const user = requireUser(db, token, options);
+  if (user.role !== 'manager') throw forbidden();
+  return user;
 }
 
 export function logout(db, token, { now = Date.now } = {}) {

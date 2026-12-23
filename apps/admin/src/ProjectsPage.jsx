@@ -8,7 +8,7 @@ import { ErrorMessage, StageBadge, StageControl, StageMark, StageOptions, usePag
 const NO_PROJECTS = [];
 const REFRESH_MS = 5000;
 
-export default function ProjectsPage() {
+export default function ProjectsPage({ canEdit }) {
   usePageTitle('פרויקטים');
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get('text') ?? '');
@@ -76,7 +76,7 @@ export default function ProjectsPage() {
         <div className="list-head">
           <h1 aria-live="polite">{data ? `${data.total} פרויקטים` : 'טוען…'}</h1>
           {query && <button type="button" className="quiet" onClick={clearFilters}>ניקוי הסינון</button>}
-          <Link className="button" to="/projects/new">הוספת פרויקט</Link>
+          {canEdit && <Link className="button" to="/projects/new">הוספת פרויקט</Link>}
         </div>
         <ErrorMessage error={error} />
         {data && !projects.length && <p className="empty">אין פרויקטים שמתאימים לסינון.</p>}
@@ -105,7 +105,9 @@ export default function ProjectsPage() {
             <h2>{selected.name}</h2>
             <p>{selected.city} · {selected.track}</p>
             {selected.locationPrecision === 'city' && <p className="note">מיקום מקורב: מרכז העיר</p>}
-            <StageControl key={selected.id} project={selected} onChange={reload} />
+            {canEdit
+              ? <StageControl key={selected.id} project={selected} onChange={reload} />
+              : <p><StageBadge stage={selected.stage} /></p>}
             <Link to={`/projects/${selected.id}`}>לעמוד הפרויקט</Link>
           </div>
         )}

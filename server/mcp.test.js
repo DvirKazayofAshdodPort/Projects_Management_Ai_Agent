@@ -124,6 +124,12 @@ test('שלושה קודים שגויים ואז הנכון: נעול', async () 
   assert.equal(await errorCode('verify_manager', credentials), 'PHONE_LOCKED');
 });
 
+test('צופה לא מקבל אישור לעדכון', async () => {
+  db.exec("UPDATE managers SET role = 'viewer'");
+  assert.equal(await errorCode('verify_manager', credentials), 'FORBIDDEN');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n, 0);
+});
+
 test('בלי מפתח, עם מפתח שגוי או מאתר זר אין גישה', async () => {
   const send = async (headers) => (await fetch(url, {
     method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),

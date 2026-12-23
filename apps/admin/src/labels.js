@@ -11,6 +11,7 @@ export const METRICS = {
   units_planned: 'דירות מתוכננות',
 };
 export const GROUPS = { city: 'עיר', stage: 'שלב', track: 'מסלול' };
+export const ROLES = { viewer: 'צופה', manager: 'מנהל' };
 export const CHANNELS = { system: 'מערכת', voice: 'קול' };
 
 const numberFormat = new Intl.NumberFormat('he-IL');
